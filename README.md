@@ -44,8 +44,9 @@ The challenge aims to provision the following AWS resources:
   - Server-Side Encryption (SSE-S3) using AES256.
   - Public Access Block to prevent public access.
   - Terraform outputs to retrieve the bucket name, ARN, and AWS region.
-
+- **Security Group** : pare-feu virtuel qui autorise le SSH (port 22) uniquement depuis l'adresse IP de l'administratrice, et le trafic HTTPS (port 443) en sortie.
 ---
+
 
 ## S3 Bucket Configuration
 
@@ -103,6 +104,13 @@ terraform-aws-challenge/
 │   │   ├── outputs.tf
 │   │   ├── provider.tf
 │   │   └── .terraform.lock.hcl
+│   ├── security-group/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   ├── outputs.tf
+│   │   ├── provider.tf
+│   │   └── .terraform.lock.hcl
+│   │
 │   │
 │   └── vpc/
 │       ├── main.tf
@@ -174,7 +182,33 @@ terraform plan -var="bucket_name=terraform-eya-nouha"
 terraform apply -var="bucket_name=terraform-eya-nouha"
 ```
 
-### 6. Verify Deployment
+### 6. Déploiement du Security Group 
+
+| Règle | Protocole | Port | Source / Destination |
+|-------|-----------|------|----------------------|
+| Entrée SSH | TCP | 22 | `admin_cidr` (IP publique de l'administratrice /32) |
+| Sortie HTTPS | TCP | 443 | 0.0.0.0/0 |
+
+L'adresse IP de l'administratrice est définie dans le fichier `terraform.tfvars`:
+
+```hcl
+admin_cidr = "x.x.x.x/32"
+```
+
+```bash
+cd infrastruture/security-group
+
+terraform init
+terraform fmt
+terraform validate
+
+terraform plan
+terraform apply
+
+terraform output takwa_security_group_id
+```
+
+### 7. Verify Deployment
 
 ```bash
 terraform state list

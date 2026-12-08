@@ -1,10 +1,10 @@
-# S3 Bucket Variables
+# Define the S3 bucket name
 variable "bucket_name" {
   description = "Name of the S3 bucket"
   type        = string
 }
 
-# AWS Region Variable
+# Define the AWS region
 variable "aws_region" {
   description = "AWS region where the S3 bucket will be created"
   type        = string

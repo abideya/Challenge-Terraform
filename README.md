@@ -39,24 +39,34 @@ The challenge aims to provision the following AWS resources:
 - **Private Subnets**: Host resources that should not be directly exposed to the Internet.
 - **Internet Gateway**: Enables Internet connectivity for public subnets.
 - **Amazon S3**: Provides object storage and supports remote Terraform state management.
-- **Amazon S3 Bucket**: Creates and configures a secure S3 bucket using Terraform with:
+- **Amazon S3 Bucket:** Manages the security configurations of an existing S3 bucket using Terraform, including:
   - Bucket Versioning to preserve previous object versions.
   - Server-Side Encryption (SSE-S3) using AES256.
   - Public Access Block to prevent public access.
   - Terraform outputs to retrieve the bucket name, ARN, and AWS region.
-- **Security Group** : pare-feu virtuel qui autorise le SSH (port 22) uniquement depuis l'adresse IP de l'administratrice, et le trafic HTTPS (port 443) en sortie.
----
+- **Security Group**: A virtual firewall that allows SSH (port 22) only from the administrator's IP address and HTTPS traffic (port 443) for outbound connections.
 
+---
 
 ## S3 Bucket Configuration
 
+The S3 bucket is configured using Terraform to improve data protection and security.
+
 | Configuration | Value |
 |--------------|--------|
-| Bucket Name | terraform-eya-nouha |
-| AWS Region | us-east-1 |
+| Bucket Name | `terraform-g4-nouha-2026` |
+| AWS Region | `us-east-1` |
 | Versioning | Enabled |
-| Encryption | AES256 |
+| Server-Side Encryption | AES256 |
 | Public Access | Blocked |
+
+### S3 Security Features
+
+- **Bucket Versioning:** Preserves previous versions of objects to support recovery.
+- **Server-Side Encryption:** Uses SSE-S3 with AES256 to encrypt objects at rest.
+- **Public Access Block:** Enables all four public access restrictions to prevent public exposure.
+
+Terraform manages these three configurations through separate AWS resources.
 
 ---
 
@@ -86,6 +96,7 @@ terraform {
   }
 }
 ```
+
 ---
 
 ## Challenge Structure
@@ -104,13 +115,13 @@ terraform-aws-challenge/
 │   │   ├── outputs.tf
 │   │   ├── provider.tf
 │   │   └── .terraform.lock.hcl
+│   │
 │   ├── security-group/
 │   │   ├── main.tf
 │   │   ├── variables.tf
 │   │   ├── outputs.tf
 │   │   ├── provider.tf
 │   │   └── .terraform.lock.hcl
-│   │
 │   │
 │   └── vpc/
 │       ├── main.tf
@@ -168,7 +179,9 @@ terraform plan
 terraform apply
 ```
 
-### 5. Deploy the S3 Bucket (Individual Contribution)
+### 5. Configure the S3 Bucket (Individual Contribution)
+
+The S3 bucket was created in AWS, and its security configurations are managed through Terraform. The three configurations were imported into Terraform State to ensure that Terraform tracks the existing AWS resources.
 
 ```bash
 cd infrastruture/s3
@@ -176,20 +189,39 @@ cd infrastruture/s3
 terraform init
 terraform fmt
 terraform validate
-
-terraform plan -var="bucket_name=terraform-eya-nouha"
-
-terraform apply -var="bucket_name=terraform-eya-nouha"
 ```
 
-### 6. Déploiement du Security Group 
+Import the existing S3 configurations into Terraform State (one-time operation):
+```bash
+terraform import -var="bucket_name=terraform-g4-nouha-2026" aws_s3_bucket_versioning.versioning terraform-g4-nouha-2026
 
-| Règle | Protocole | Port | Source / Destination |
+terraform import -var="bucket_name=terraform-g4-nouha-2026" aws_s3_bucket_server_side_encryption_configuration.encryption terraform-g4-nouha-2026
+
+terraform import -var="bucket_name=terraform-g4-nouha-2026" aws_s3_bucket_public_access_block.public_access terraform-g4-nouha-2026
+```
+
+Review the Terraform-managed resources:
+
+```bash
+terraform state list
+
+terraform plan -refresh=false -var="bucket_name=terraform-g4-nouha-2026"
+```
+
+Expected result:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+### 6. Deploy the Security Group
+
+| Rule | Protocol | Port | Source / Destination |
 |-------|-----------|------|----------------------|
-| Entrée SSH | TCP | 22 | `admin_cidr` (IP publique de l'administratrice /32) |
-| Sortie HTTPS | TCP | 443 | 0.0.0.0/0 |
+| Inbound SSH | TCP | 22 | `admin_cidr` (administrator's public IP /32) |
+| Outbound HTTPS | TCP | 443 | `0.0.0.0/0` |
 
-L'adresse IP de l'administratrice est définie dans le fichier `terraform.tfvars`:
+The administrator's IP address is defined in the `terraform.tfvars` file:
 
 ```hcl
 admin_cidr = "x.x.x.x/32"
@@ -210,16 +242,36 @@ terraform output takwa_security_group_id
 
 ### 7. Verify Deployment
 
+Check Terraform-managed resources:
+
 ```bash
 terraform state list
 
 terraform output
 ```
 
-Verify that the bucket exists:
+Verify the S3 bucket:
 
 ```bash
-aws s3api head-bucket --bucket terraform-eya-nouha
+aws s3api head-bucket --bucket terraform-g4-nouha-2026
+```
+
+Verify bucket versioning:
+
+```bash
+aws s3api get-bucket-versioning --bucket terraform-g4-nouha-2026
+```
+
+Verify server-side encryption:
+
+```bash
+aws s3api get-bucket-encryption --bucket terraform-g4-nouha-2026
+```
+
+Verify public access restrictions:
+
+```bash
+aws s3api get-public-access-block --bucket terraform-g4-nouha-2026
 ```
 
 ---
@@ -242,13 +294,14 @@ Through this challenge, we gained practical experience with:
 - Terraform configuration and AWS provider management.
 - Infrastructure provisioning using Infrastructure as Code.
 - AWS networking and cloud resource management.
-- S3 bucket creation and security configuration.
-- S3 versioning and server-side encryption.
+- S3 bucket security configuration using versioning, AES256 encryption, and public access restrictions.
+- Importing existing AWS resources into Terraform State.
 - Public access restriction and security best practices.
 - Remote Terraform state management using Amazon S3.
 - Terraform workflow: `init`, `validate`, `plan`, and `apply`.
 - Team collaboration using GitHub.
 
+---
 
 ## Project Information
 
